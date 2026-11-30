@@ -14,8 +14,9 @@ using System;
 /// These tests require a manually connected client to function.
 /// I recommend using a tool like Parrelsync to test this locally.
 /// </summary>
+
+// UNITY, FISH-NET ONLY
 public class ServersideTester
-// : NetworkTestFixture <-- Recommended: Inherit your setup/teardown from a base class
 {
     private OffsetManager manager;
     private NetworkManager networkManager;

@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime.Example
 {
     public class OffsetSceneDebug : MonoBehaviour

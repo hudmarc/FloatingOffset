@@ -5,14 +5,15 @@ using UnityEngine.SceneManagement;
 
 namespace FloatingOffset.Runtime
 {
+    // UNITY ONLY
     public class NetworkClientOffsetManager
     {
         private Offsetter offsetter;
         private bool logging;
         private LocalUniverseState<Scene> localOffsetState;
-        private OffsettableRegistry offsettableRegistry;
+        private OffsettableRegistry<Scene> offsettableRegistry;
 
-        public NetworkClientOffsetManager(bool logging, LocalUniverseState<Scene> localOffsetState, OffsettableRegistry offsettableRegistry, Offsetter offsetter)
+        public NetworkClientOffsetManager(bool logging, LocalUniverseState<Scene> localOffsetState, OffsettableRegistry<Scene> offsettableRegistry, Offsetter offsetter)
         {
             this.logging = logging;
             this.localOffsetState = localOffsetState;

@@ -4,6 +4,7 @@ using FloatingOffset.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
+// UNITY ONLY
 namespace FloatingOffset.Editor.Tests
 {
     // this test partially machine-generated based off spec in HashGrid3d.cs

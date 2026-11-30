@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FloatingOffset.Runtime.Types;
 
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime
 {
     /// <summary>

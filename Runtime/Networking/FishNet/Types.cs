@@ -1,9 +1,7 @@
-using System.Collections;
-using System.Collections.Generic;
 using FishNet.Broadcast;
 using FishNet.Object;
-using UnityEngine;
 
+// UNITY, FISH-NET ONLY
 namespace FloatingOffset.Runtime.Example
 {
     namespace Types

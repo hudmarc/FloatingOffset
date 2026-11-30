@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime
 {
     public static class Helpers
@@ -60,7 +61,7 @@ namespace FloatingOffset.Runtime
         /// <param name="vector">he vector to normalize.</param>
         /// <returns>The vector, normalized.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Vector3d Normalize(this Vector3d vector) => vector * (1/vector.Magnitude());
+        public static Vector3d Normalize(this Vector3d vector) => vector * (1 / vector.Magnitude());
 
         /// <summary>
         /// Shortcut for <code>Vector3d.Magnitude(vector)</code>

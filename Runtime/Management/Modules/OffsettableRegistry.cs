@@ -1,14 +1,11 @@
-using System;
 using System.Collections.Generic;
 using FloatingOffset.Runtime.Types;
-using Unity.VisualScripting.YamlDotNet.Core.Tokens;
-using UnityEngine;
-using UnityEngine.SceneManagement;
 
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime
 {
 
-    public class OffsettableRegistry
+    public class OffsettableRegistry<TSceneKey>
     {
         private struct Listable<T> where T : class
         {
@@ -41,13 +38,13 @@ namespace FloatingOffset.Runtime
                 }
             }
         }
-        private Dictionary<object, Listable<ISceneKeyedObject<Scene>>> offsettables = new Dictionary<object, Listable<ISceneKeyedObject<Scene>>>();
+        private Dictionary<object, Listable<ISceneKeyedObject<TSceneKey>>> offsettables = new Dictionary<object, Listable<ISceneKeyedObject<TSceneKey>>>();
 
-        private Dictionary<object, Listable<IPreSceneOffsetListener<Scene>>> pre_listeners = new Dictionary<object, Listable<IPreSceneOffsetListener<Scene>>>();
+        private Dictionary<object, Listable<IPreSceneOffsetListener<TSceneKey>>> pre_listeners = new Dictionary<object, Listable<IPreSceneOffsetListener<TSceneKey>>>();
 
-        private Dictionary<object, Listable<ISceneOffsetListener<Scene>>> listeners = new Dictionary<object, Listable<ISceneOffsetListener<Scene>>>();
+        private Dictionary<object, Listable<ISceneOffsetListener<TSceneKey>>> listeners = new Dictionary<object, Listable<ISceneOffsetListener<TSceneKey>>>();
 
-        private Dictionary<object, Listable<IPostSceneOffsetListener<Scene>>> post_listeners = new Dictionary<object, Listable<IPostSceneOffsetListener<Scene>>>();
+        private Dictionary<object, Listable<IPostSceneOffsetListener<TSceneKey>>> post_listeners = new Dictionary<object, Listable<IPostSceneOffsetListener<TSceneKey>>>();
 
         private HashSet<object> ignore_list = new HashSet<object>();
 
@@ -56,10 +53,12 @@ namespace FloatingOffset.Runtime
             if (logging)
                 UnityEngine.Debug.Log("(Server/Client) Instantiated OffsettableRegistry");
         }
-
+        /// <summary>
+        /// The raw count of offsettables registered to the Registry.
+        /// </summary>
         public int Count => offsettables.Count;
 
-        public void RegisterOffsettable(ISceneKeyedObject<Scene> keyed_object, bool ignore = false)
+        public void RegisterOffsettable(ISceneKeyedObject<TSceneKey> keyed_object, bool ignore = false)
         {
             var key = keyed_object.GetEngineObject();
             if (ignore)
@@ -67,19 +66,19 @@ namespace FloatingOffset.Runtime
                 ignore_list.Add(key);
             }
 
-            offsettables.Add(key, new Listable<ISceneKeyedObject<Scene>>(offsettables.GetValueOrDefault(key), keyed_object));
+            offsettables.Add(key, new Listable<ISceneKeyedObject<TSceneKey>>(offsettables.GetValueOrDefault(key), keyed_object));
 
             // type dance
 
-            var pre_listener = keyed_object as IPreSceneOffsetListener<Scene>;
+            var pre_listener = keyed_object as IPreSceneOffsetListener<TSceneKey>;
             if (pre_listener != null)
                 Append(pre_listeners, key, pre_listener);
 
-            var listener = keyed_object as ISceneOffsetListener<Scene>;
+            var listener = keyed_object as ISceneOffsetListener<TSceneKey>;
             if (listener != null)
                 Append(listeners, key, listener);
 
-            var post_listener = keyed_object as IPostSceneOffsetListener<Scene>;
+            var post_listener = keyed_object as IPostSceneOffsetListener<TSceneKey>;
             if (post_listener != null)
                 Append(post_listeners, key, post_listener);
         }
@@ -90,22 +89,24 @@ namespace FloatingOffset.Runtime
             dict[key] = new Listable<T>(existing, item);
         }
 
-        public void UnregisterOffsettable(ISceneKeyedObject<Scene> keyed_object)
+        /// <summary>
+        /// Unregister the given keyed object.
+        /// </summary>
+        /// <param name="keyed_object">The object to unregister.</param>
+        /// <returns>True if the object contained multiple offsettables, false otherwise.</returns>
+        public bool UnregisterKeyedObject(ISceneKeyedObject<TSceneKey> keyed_object)
         {
             var key = keyed_object.GetEngineObject();
-
-            if (offsettables.TryGetValue(key, out var value) && value.more != null)
-                Debug.Log($"Removed multiple listeners from object {(keyed_object.GetEngineObject() as GameObject).name}");
 
             offsettables.Remove(keyed_object.GetEngineObject());
             pre_listeners.Remove(keyed_object.GetEngineObject());
             listeners.Remove(keyed_object.GetEngineObject());
             post_listeners.Remove(keyed_object.GetEngineObject());
             ignore_list.Remove(keyed_object.GetEngineObject());
-        }
-        public int OffsettableCount() => offsettables.Count;
 
-        public void DoPreCallbacks(object obj, Vector3d old_offset, Vector3d new_offset, Scene destination)
+            return offsettables.TryGetValue(key, out var value) && value.more != null;
+        }
+        public void DoPreCallbacks(object obj, Vector3d old_offset, Vector3d new_offset, TSceneKey destination)
         {
             if (pre_listeners.TryGetValue(obj, out var listener))
             {
@@ -116,7 +117,7 @@ namespace FloatingOffset.Runtime
             }
         }
 
-        public void DoCallbacks(object obj, Vector3d old_offset, Vector3d new_offset, Scene destination)
+        public void DoCallbacks(object obj, Vector3d old_offset, Vector3d new_offset, TSceneKey destination)
         {
             if (listeners.TryGetValue(obj, out var listener))
             {
@@ -127,7 +128,7 @@ namespace FloatingOffset.Runtime
             }
         }
 
-        public void DoPostCallbacks(object obj, Vector3d old_offset, Vector3d new_offset, Scene destination)
+        public void DoPostCallbacks(object obj, Vector3d old_offset, Vector3d new_offset, TSceneKey destination)
         {
             if (post_listeners.TryGetValue(obj, out var listener))
             {
@@ -139,10 +140,6 @@ namespace FloatingOffset.Runtime
         }
 
         public bool ShouldIgnore(object obj) => ignore_list.Contains(obj);
-
-        public bool HasRegistered(GameObject obj)
-        {
-            return offsettables.ContainsKey(obj);
-        }
+        public bool HasRegistered(object obj)=>offsettables.ContainsKey(obj);
     }
 }

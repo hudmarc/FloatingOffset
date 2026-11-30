@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime
 {
     // Loosely based on the Unity Wiki FloatingOrigin script by Peter Stirling
@@ -15,11 +16,11 @@ namespace FloatingOffset.Runtime
         /// <param name="new_offset"></param>
         /// <param name="scene"></param>
         /// <param name="offsettables"></param>
-        public void Offset(Vector3d old_offset, Vector3d new_offset, Scene scene, OffsettableRegistry registry)
+        public void Offset(Vector3d old_offset, Vector3d new_offset, Scene scene, OffsettableRegistry<Scene> registry)
         {
             OnOffset(old_offset, new_offset, scene, registry); //Calls MoveRootTransforms internally
         }
-        private void MoveRootTransforms(Vector3 difference, GameObject[] objects, Vector3d old_offset, Vector3d new_offset, Scene scene, OffsettableRegistry registry)
+        private void MoveRootTransforms(Vector3 difference, GameObject[] objects, Vector3d old_offset, Vector3d new_offset, Scene scene, OffsettableRegistry<Scene> registry)
         {
             foreach (GameObject g in objects)
             {
@@ -27,11 +28,11 @@ namespace FloatingOffset.Runtime
 
                 if (!registry.ShouldIgnore(g))
                     g.transform.position += difference;
-                    
+
                 registry.DoCallbacks(g, old_offset, new_offset, scene);
             }
         }
-        protected virtual void OnOffset(Vector3d old_offset, Vector3d new_offset, Scene scene, OffsettableRegistry registry)
+        protected virtual void OnOffset(Vector3d old_offset, Vector3d new_offset, Scene scene, OffsettableRegistry<Scene> registry)
         {
             var objects = scene.GetRootGameObjects(); //TODO: Could this be a sorted cache that is refreshed every few frames?
             // i.e. first 'n' objects are Offsettable, last k objects are IgnoreOffset

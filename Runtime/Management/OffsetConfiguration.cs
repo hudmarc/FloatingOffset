@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+//UNITY ONLY
 namespace FloatingOffset.Runtime
 {
     [Serializable]

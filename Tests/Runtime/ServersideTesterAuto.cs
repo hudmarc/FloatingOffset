@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
+// UNITY, FISH-NET ONLY
 namespace FloatingOffset.Runtime
 {
 

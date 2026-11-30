@@ -1,5 +1,6 @@
 using System;
 
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime
 {
     namespace Types
@@ -64,11 +65,6 @@ namespace FloatingOffset.Runtime
             /// </summary>
             /// <returns></returns>
             bool IsPlayer();
-            /// <summary>
-            /// A friendly display name to show for this object (useful for debugging)
-            /// </summary>
-            /// <returns></returns>
-            string GetName();
         }
         /// <summary>
         /// An Offsettable listens to changes in its scene from the Offset system.

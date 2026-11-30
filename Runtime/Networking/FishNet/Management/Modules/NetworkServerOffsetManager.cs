@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using FishNet;
 using FishNet.Component.Transforming;
 using FishNet.Managing;
-using FishNet.Managing.Observing;
 using FishNet.Managing.Scened;
 using FishNet.Object;
 using FloatingOffset.Runtime.Example.Types;
@@ -11,6 +10,7 @@ using FloatingOffset.Runtime.Types;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// UNITY, FISH-NET ONLY
 namespace FloatingOffset.Runtime.Example
 {
     public class NetworkServerOffsetManager : IOffsetHandler<Scene>
@@ -18,7 +18,7 @@ namespace FloatingOffset.Runtime.Example
         private OffsetProcessor<Scene> server;
         private Offsetter offsetter;
         private EngineUniverseState<Scene> sceneState;
-        private OffsettableRegistry offsettableRegistry;
+        private OffsettableRegistry<Scene> offsettableRegistry;
         private LocalUniverseState<Scene> localOffsetState;
         private readonly LoadOptions Options = new LoadOptions
         {
@@ -34,7 +34,7 @@ namespace FloatingOffset.Runtime.Example
         protected readonly LoadSceneParameters parameters = new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D);
         Queue<Action<Scene>> readyActions = new Queue<Action<Scene>>();
 
-        public NetworkServerOffsetManager(EngineUniverseState<Scene> state, OffsettableRegistry offsettableRegistry, NetworkManager networkManager, Offsetter offsetter, LocalUniverseState<Scene> localOffsetState, bool logging)
+        public NetworkServerOffsetManager(EngineUniverseState<Scene> state, OffsettableRegistry<Scene> offsettableRegistry, NetworkManager networkManager, Offsetter offsetter, LocalUniverseState<Scene> localOffsetState, bool logging)
         {
             this.logging = logging;
             this.sceneState = state;
@@ -147,7 +147,7 @@ namespace FloatingOffset.Runtime.Example
 
             if (logging)
                 Debug.Log($"({InstanceFinder.TimeManager.Tick}) OFFSET: [{scene.key.HandleToHex()}]\n{sceneState.GetOffset(scene.key):#.#}->{scene.offset:#.#} ");
-                
+
             Vector3d old_offset = sceneState.GetOffset(key);
             sceneState.SetOffset(key, scene.offset);
 

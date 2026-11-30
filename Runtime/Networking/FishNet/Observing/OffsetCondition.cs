@@ -4,6 +4,7 @@ using FishNet.Observing;
 using System;
 using UnityEngine;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime
 {
     /// <summary>

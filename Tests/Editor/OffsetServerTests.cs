@@ -4,6 +4,7 @@ using FloatingOffset.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
+// UNITY ONLY
 namespace FloatingOffset.Editor.Tests
 {
     public class OffsetProcessorTests

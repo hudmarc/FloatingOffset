@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using FloatingOffset.Runtime.Types;
 
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime
 {
     /// <summary>

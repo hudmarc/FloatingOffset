@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime.Example
 {
     public class OffsetPredictedRigidbody : OffsetBehaviour

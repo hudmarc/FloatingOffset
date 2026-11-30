@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+// UNITY ONLY
 namespace FloatingOffset.Editor.Tests
 {
     // A simple mock handler to satisfy the IOffsetHandler interface during testing

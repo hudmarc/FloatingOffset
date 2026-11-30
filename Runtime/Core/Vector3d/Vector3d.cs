@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime
 {
     [System.Serializable()]

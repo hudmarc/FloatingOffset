@@ -1,5 +1,6 @@
 using FishNet;
 using UnityEngine;
+// UNITY ONLY
 public class ClientPhysicsProbe : MonoBehaviour
 {
     [SerializeField] Rigidbody playerRb;

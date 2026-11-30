@@ -1,23 +1,23 @@
 using System;
 using FloatingOffset.Runtime.Types;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime.Example
 {
     /// <summary>
     /// Maintains a registry of OffsetViews on the server and on clients.
     /// </summary>
-    public class OffsetViewRegistry
+    public class OffsetViewRegistry<TSceneKey>
     {
         private bool logging;
-        private LocalUniverseState<Scene> localOffsetState;
+        private LocalUniverseState<TSceneKey> localOffsetState;
 
         #region Network Server Only
-        private OffsetProcessor<Scene> server = null;
+        private OffsetProcessor<TSceneKey> server = null;
         #endregion
 
-        public OffsetViewRegistry(LocalUniverseState<Scene> state, bool logging = true)
+        public OffsetViewRegistry(LocalUniverseState<TSceneKey> state, bool logging = true)
         {
             this.logging = logging;
             this.localOffsetState = state;
@@ -25,11 +25,11 @@ namespace FloatingOffset.Runtime.Example
                 UnityEngine.Debug.Log("(Server/Client) Instantiated OffsetViewRegistry");
         }
 
-        public void RegisterServer(OffsetProcessor<Scene> server)
+        public void RegisterServer(OffsetProcessor<TSceneKey> server)
         {
             this.server = server;
         }
-        public void RegisterView(IOffsetObject<Scene> view, Action<IOffsetObject<Scene>> OnBeforeRegister, bool isOwner)
+        public void RegisterView(IOffsetObject<TSceneKey> view, Action<IOffsetObject<TSceneKey>> OnBeforeRegister, bool isOwner)
         {
             if (server != null)
             {
@@ -49,7 +49,7 @@ namespace FloatingOffset.Runtime.Example
             }
         }
 
-        public void UnregisterView(IOffsetObject<Scene> view)
+        public void UnregisterView(IOffsetObject<TSceneKey> view)
         {
             if (server != null)
                 server.UnregisterView(view);

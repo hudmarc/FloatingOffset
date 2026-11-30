@@ -1,6 +1,7 @@
 using FloatingOffset.Runtime.Types;
 using UnityEngine.SceneManagement;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime
 {
     /// <summary>

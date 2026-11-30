@@ -1,3 +1,4 @@
+// ENGINE AGNOSTIC
 namespace FloatingOffset.Runtime
 {
     public static class Functions

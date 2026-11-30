@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Transporting;
 using UnityEngine;
 
+// UNITY ONLY
 namespace FloatingOffset.Runtime.Example
 {
     public class OffsetPredictedNetworkTransform : MonoBehaviour

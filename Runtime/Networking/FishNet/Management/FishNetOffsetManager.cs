@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Linq;
 using FishNet;
-using FishNet.Component.Transforming;
 using FishNet.Managing;
 using FishNet.Object;
 using FishNet.Transporting;
@@ -10,6 +9,7 @@ using FloatingOffset.Runtime.Types;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// UNITY, FISH-NET ONLY
 namespace FloatingOffset.Runtime.Example
 {
     /// <summary>
@@ -50,11 +50,11 @@ namespace FloatingOffset.Runtime.Example
         /// <summary>
         /// (Server/Client) Tracks registered offsettables and associates them to scenes.
         /// </summary>
-        private OffsettableRegistry offsettableRegistry;
+        private OffsettableRegistry<Scene> offsettableRegistry;
         /// <summary>
         /// (Server/Client) Tracks registered views and associates them to scenes.
         /// </summary>
-        private OffsetViewRegistry offsetViewRegistry;
+        private OffsetViewRegistry<Scene> offsetViewRegistry;
         /// <summary>
         /// (Server) Handles server-side networking functionality.
         /// </summary>
@@ -63,17 +63,25 @@ namespace FloatingOffset.Runtime.Example
         /// (Client) Handles client-side networking functionality.
         /// </summary>
         private NetworkClientOffsetManager networkClientOffsetManager;
-
-
         #endregion
 
         private bool initialized;
 
         void Awake()
         {
-            this.localOffsetState = new LocalUniverseState<Scene>(configuration.logging);
-            this.offsettableRegistry = new OffsettableRegistry(configuration.logging);
-            this.offsetViewRegistry = new OffsetViewRegistry(localOffsetState, configuration.logging);
+
+            this.localOffsetState = new LocalUniverseState<Scene>();
+
+            if (configuration.logging)
+                Debug.Log("(Host/Client) Instantiated LocalOffsetState");
+
+            this.offsettableRegistry = new OffsettableRegistry<Scene>(configuration.logging);
+
+
+
+            this.offsetViewRegistry = new OffsetViewRegistry<Scene>(localOffsetState, configuration.logging);
+
+
 
             if (offsetter == null)
                 if (gameObject.TryGetComponent(out Offsetter offsetter))
@@ -221,19 +229,19 @@ namespace FloatingOffset.Runtime.Example
 
         public override Vector3d GetLocalOffset(Scene scene) => server == null ? localOffsetState.current_offset : offsetSceneState.GetOffset(scene);
         public override void RegisterKeyed(ISceneKeyedObject<Scene> offsettable, bool ignore = false) => offsettableRegistry.RegisterOffsettable(offsettable, ignore);
-        public override void UnregisterKeyed(ISceneKeyedObject<Scene> offsettable) => offsettableRegistry.UnregisterOffsettable(offsettable);
+        public override void UnregisterKeyed(ISceneKeyedObject<Scene> offsettable) => offsettableRegistry.UnregisterKeyedObject(offsettable);
         public override void RegisterView(OffsetView offsetView)
         {
-            bool isOwner = offsetView.TryGetComponent(out NetworkObject nob) && nob.ClientManager.Connection != null ? nob.OwnerId == nob.ClientManager.Connection.ClientId : false;
+            bool isLocalPlayer = offsetView.TryGetComponent(out NetworkObject nob) && nob.ClientManager.Connection != null ? nob.OwnerId == nob.ClientManager.Connection.ClientId : false;
 
             if (Manager.IsLogging())
-                Debug.Log($"{offsetView.gameObject.name} is owner: {isOwner} spawned: {nob.IsSpawned} owner: {nob.IsOwner} ownerID: {nob.OwnerId}");
+                Debug.Log($"{offsetView.gameObject.name} is owner: {isLocalPlayer} spawned: {nob.IsSpawned} owner: {nob.IsOwner} ownerID: {nob.OwnerId}");
 
-            offsetViewRegistry.RegisterView(offsetView, SetupViewBeforeRegister, isOwner);
+            offsetViewRegistry.RegisterView(offsetView, SetupViewBeforeRegister, isLocalPlayer);
         }
         public override void UnregisterView(OffsetView offsetView) => offsetViewRegistry.UnregisterView(offsetView);
         public override bool HasScene(Scene scene) => offsetSceneState != null ? offsetSceneState.HasScene(scene) : localOffsetState.GetMainSceneKey() == scene;
-        public override bool IsServerActive() => this.server != null;
+        public override bool IsServerActive() => server != null;
         public override bool IsLogging() => configuration.logging;
         public override int OffsettableCount() => offsettableRegistry.Count;
         public override int CountRegisteredViews() => offsetViewRegistry.CountRegisteredViews();
