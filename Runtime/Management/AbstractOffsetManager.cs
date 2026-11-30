@@ -12,17 +12,21 @@ namespace FloatingOffset.Runtime
     public abstract class OffsetManager : MonoBehaviour
     {
         /// <summary>
+        /// Manager singleton
+        /// </summary>
+        public static OffsetManager Manager { get; private set; }
+        protected void RegisterManagerSingleton(OffsetManager manager) => OffsetManager.Manager = manager;
+
+        /// <summary>
         /// Invoked on the server when the initial offset is sent. Invoked on clients when the initial offset is received.
         /// </summary>
-        public static Action OnInitialOffset;
+        public Action OnInitialOffset;
         /// <summary>
         /// Invoked on the server client after the OffsetProcessor and all its dependencies have been correctly initialized.
         /// Passes "true" if the OffsetProcessor was created (i.e. on networked clients) or "false" if no OffsetProcessor was created.
         /// </summary>
 
-        public static Action<bool> OnOffsetProcessorStateChange;
-        public static OffsetManager Manager { get; private set; }
-        protected static void RegisterManagerSingleton(OffsetManager manager) => OffsetManager.Manager = manager;
+        public Action<bool> OnOffsetProcessorStateChange;
         /// <summary>
         /// Set false to disable physics processing on stacked scenes.
         /// </summary>
@@ -60,7 +64,7 @@ namespace FloatingOffset.Runtime
         /// </summary>
         /// <param name="scene"></param>
         /// <returns></returns>
-        public abstract Vector3d GetLocalOffset(Scene scene);
+        public abstract Vector3d GetActualOffset(Scene scene);
         /// <summary>
         /// Registers the given view with the offset server.
         /// </summary>
@@ -104,11 +108,11 @@ namespace FloatingOffset.Runtime
         /// </summary>
         /// <param name="position"></param>
         /// <returns></returns>
-        public abstract Scene GetNearbyScene(Vector3d position);
+        public abstract Scene GetCalculatedNearbyScene(Vector3d position);
         public abstract Scene GetLocalScene();
-        public abstract float GetSceneRadius(Scene scene);
+        public abstract float GetCalculatedSceneRadius(Scene scene);
         public abstract OffsetConfiguration GetOffsetConfiguration();
         public abstract Scene[] GetScenes();
-        public abstract Vector3d GetOffset(Scene scene);
+        public abstract Vector3d GetCalculatedOffset(Scene scene);
     }
 }

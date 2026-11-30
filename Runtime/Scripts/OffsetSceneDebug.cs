@@ -14,9 +14,9 @@ namespace FloatingOffset.Runtime.Example
 
             foreach (var scene in scenes)
             {
-                Vector3d offset = OffsetBehaviour.manager.GetOffset(scene);
+                Vector3d offset = OffsetBehaviour.manager.GetCalculatedOffset(scene);
                 Gizmos.color = Color.red;
-                Gizmos.DrawWireSphere(OffsetUtils.RealToUnity(offset, OffsetBehaviour.manager.GetLocalScene()), OffsetBehaviour.manager.GetSceneRadius(scene) < OffsetBehaviour.manager.GetOffsetConfiguration().MinimumJoinDistance ? OffsetBehaviour.manager.GetOffsetConfiguration().MinimumJoinDistance : OffsetBehaviour.manager.GetSceneRadius(scene));
+                Gizmos.DrawWireSphere(OffsetUtils.RealToUnity(offset, OffsetBehaviour.manager.GetLocalScene()), OffsetBehaviour.manager.GetCalculatedSceneRadius(scene) < OffsetBehaviour.manager.GetOffsetConfiguration().MinimumJoinDistance ? OffsetBehaviour.manager.GetOffsetConfiguration().MinimumJoinDistance : OffsetBehaviour.manager.GetCalculatedSceneRadius(scene));
 
                 Gizmos.DrawLine(OffsetUtils.RealToUnity(offset, OffsetBehaviour.manager.GetLocalScene()), Vector3.zero);
             }

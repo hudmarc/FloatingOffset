@@ -46,7 +46,7 @@ namespace FloatingOffset.Runtime.Example
         /// <summary>
         /// (Server) Tracks the state of all offset scenes on the server.
         /// </summary>
-        private EngineUniverseState<Scene> offsetSceneState;
+        private EngineUniverseState<Scene> serverOffsetSceneState;
         /// <summary>
         /// (Server/Client) Tracks registered offsettables and associates them to scenes.
         /// </summary>
@@ -106,9 +106,9 @@ namespace FloatingOffset.Runtime.Example
                 if (configuration.logging)
                     Debug.Log("Initialized universe");
 
-                offsetSceneState = new EngineUniverseState<Scene>();
+                serverOffsetSceneState = new EngineUniverseState<Scene>();
 
-                networkServerOffsetManager = new NetworkServerOffsetManager(offsetSceneState, offsettableRegistry, networkManager, offsetter, localOffsetState, configuration.logging);
+                networkServerOffsetManager = new NetworkServerOffsetManager(serverOffsetSceneState, offsettableRegistry, networkManager, offsetter, localOffsetState, configuration.logging);
 
                 this.server = new OffsetProcessor<Scene>(networkServerOffsetManager, configuration.MinimumJoinDistance, configuration.MaxScenes, configuration.Hysteresis);
 
@@ -175,7 +175,7 @@ namespace FloatingOffset.Runtime.Example
 
             if (nob != null && !nob.IsOwner)
             {
-                Vector3d initial_offset = offsetSceneState.GetOffset(go.scene);
+                Vector3d initial_offset = serverOffsetSceneState.GetOffset(go.scene);
 
                 StartCoroutine(SendInitialOffsetWhenReady(nob, initial_offset));
             }
@@ -211,10 +211,10 @@ namespace FloatingOffset.Runtime.Example
             OnInitialOffset?.Invoke();
         }
 
-        public override Scene[] GetScenes() => server == null ? new Scene[] { localOffsetState.MainView.GetSceneKey() } : offsetSceneState.offsetScenes.ToArray();
+        public override Scene[] GetScenes() => server == null ? new Scene[] { localOffsetState.MainView.GetSceneKey() } : serverOffsetSceneState.offsetScenes.ToArray();
 
-        public override float GetSceneRadius(Scene scene) => server.GetRadius(server.GetSceneOffset(scene));
-        public override Vector3d GetOffset(Scene scene) => server.GetSceneOffset(scene);
+        public override float GetCalculatedSceneRadius(Scene scene) => server.GetRadius(server.GetSceneOffset(scene));
+        public override Vector3d GetCalculatedOffset(Scene scene) => server.GetSceneOffset(scene);
 
         public override Scene GetLocalScene() => localOffsetState.GetMainSceneKey();
         public override OffsetConfiguration GetOffsetConfiguration() => configuration;
@@ -227,27 +227,30 @@ namespace FloatingOffset.Runtime.Example
             server.TeleportTo(view, position);
         }
 
-        public override Vector3d GetLocalOffset(Scene scene) => server == null ? localOffsetState.current_offset : offsetSceneState.GetOffset(scene);
+        public override Vector3d GetActualOffset(Scene scene) => server == null ? localOffsetState.current_offset : serverOffsetSceneState.GetOffset(scene);
         public override void RegisterKeyed(ISceneKeyedObject<Scene> offsettable, bool ignore = false) => offsettableRegistry.RegisterOffsettable(offsettable, ignore);
         public override void UnregisterKeyed(ISceneKeyedObject<Scene> offsettable) => offsettableRegistry.UnregisterKeyedObject(offsettable);
-        public override void RegisterView(OffsetView offsetView)
+        public override void RegisterView(OffsetView view)
         {
-            bool isLocalPlayer = offsetView.TryGetComponent(out NetworkObject nob) && nob.ClientManager.Connection != null ? nob.OwnerId == nob.ClientManager.Connection.ClientId : false;
+            bool isLocalPlayer = view.TryGetComponent(out NetworkObject nob) && nob.ClientManager.Connection != null ? nob.OwnerId == nob.ClientManager.Connection.ClientId : false;
 
             if (Manager.IsLogging())
-                Debug.Log($"{offsetView.gameObject.name} is owner: {isLocalPlayer} spawned: {nob.IsSpawned} owner: {nob.IsOwner} ownerID: {nob.OwnerId}");
+                Debug.Log($"{view.gameObject.name} is owner: {isLocalPlayer} spawned: {nob.IsSpawned} owner: {nob.IsOwner} ownerID: {nob.OwnerId}");
 
-            offsetViewRegistry.RegisterView(offsetView, SetupViewBeforeRegister, isLocalPlayer);
+            if (server != null)
+                SetupViewBeforeRegister(view);
+
+            offsetViewRegistry.RegisterView(view, isLocalPlayer);
         }
         public override void UnregisterView(OffsetView offsetView) => offsetViewRegistry.UnregisterView(offsetView);
-        public override bool HasScene(Scene scene) => offsetSceneState != null ? offsetSceneState.HasScene(scene) : localOffsetState.GetMainSceneKey() == scene;
+        public override bool HasScene(Scene scene) => serverOffsetSceneState != null ? serverOffsetSceneState.HasScene(scene) : localOffsetState.GetMainSceneKey() == scene;
         public override bool IsServerActive() => server != null;
         public override bool IsLogging() => configuration.logging;
         public override int OffsettableCount() => offsettableRegistry.Count;
         public override int CountRegisteredViews() => offsetViewRegistry.CountRegisteredViews();
         public override int CountActualViews() => offsetViewRegistry.CountViews();
 
-        public override Scene GetNearbyScene(Vector3d position) => server.GetNearbyScene(position);
+        public override Scene GetCalculatedNearbyScene(Vector3d position) => server.GetNearbyScene(position);
 
         public override bool IsInitialized() => initialized;
     }

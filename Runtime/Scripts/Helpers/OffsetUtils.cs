@@ -42,7 +42,7 @@ namespace FloatingOffset.Runtime
                 return Vector3d.zero;
             }
 
-            return UnityToReal(trf.position, OffsetBehaviour.manager.GetLocalOffset(scene));
+            return UnityToReal(trf.position, OffsetBehaviour.manager.GetActualOffset(scene));
         }
         // Moved extension methods to "Helpers"
 
@@ -65,7 +65,7 @@ namespace FloatingOffset.Runtime
         /// </summary>
         /// <param name="position"></param>
         /// <returns></returns>
-        public static Scene GetNearestScene(Vector3d position) => OffsetBehaviour.manager.GetNearbyScene(position);
+        public static Scene GetNearestScene(Vector3d position) => OffsetBehaviour.manager.GetCalculatedNearbyScene(position);
 
         /// <summary>
         /// Given a real position and a scene it returns the objects scene position
@@ -83,7 +83,7 @@ namespace FloatingOffset.Runtime
                 return realPosition.ToVector3();
             }
 
-            return RealToUnity(realPosition, OffsetBehaviour.manager.GetLocalOffset(scene));
+            return RealToUnity(realPosition, OffsetBehaviour.manager.GetActualOffset(scene));
         }
 
         /// <summary>

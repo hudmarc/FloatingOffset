@@ -29,11 +29,10 @@ namespace FloatingOffset.Runtime.Example
         {
             this.server = server;
         }
-        public void RegisterView(IOffsetObject<TSceneKey> view, Action<IOffsetObject<TSceneKey>> OnBeforeRegister, bool isOwner)
+        public void RegisterView(IOffsetObject<TSceneKey> view, bool isOwner)
         {
             if (server != null)
             {
-                OnBeforeRegister?.Invoke(view);
                 server.RegisterView(view);
                 if (logging)
                     Debug.Log($"Registered View {view.GetName()}");

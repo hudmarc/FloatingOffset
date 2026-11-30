@@ -16,7 +16,7 @@ namespace FloatingOffset.Runtime
         private Scene scene = default;
         void Awake()
         {
-            OffsetManager.OnOffsetProcessorStateChange += OnOffsetProcessorStateChange;
+            OffsetManager.Manager.OnOffsetProcessorStateChange += OnOffsetProcessorStateChange;
         }
 
         void Start()
@@ -27,7 +27,7 @@ namespace FloatingOffset.Runtime
 
         void OnOffsetProcessorStateChange(bool hasProcessor)
         {
-            OffsetManager.OnOffsetProcessorStateChange -= OnOffsetProcessorStateChange;
+            OffsetManager.Manager.OnOffsetProcessorStateChange -= OnOffsetProcessorStateChange;
             if (!hasProcessor)
                 return;
 
@@ -35,7 +35,7 @@ namespace FloatingOffset.Runtime
             manager.RegisterKeyed(this);
 
 
-            Vector3d current_scene_offset = manager.GetLocalOffset(scene);
+            Vector3d current_scene_offset = manager.GetActualOffset(scene);
             transform.position = (realPosition.Value - current_scene_offset).ToVector3();
         }
         void OnDestroy()
@@ -43,6 +43,7 @@ namespace FloatingOffset.Runtime
             if (manager.IsLogging())
                 Debug.Log($"Destroyed OffsetAnchor on {gameObject.name}");
             manager.UnregisterKeyed(this);
+            OffsetManager.Manager.OnOffsetProcessorStateChange -= OnOffsetProcessorStateChange;
         }
         public void OnOffset(Vector3d old_offset, Vector3d new_offset, Scene scene)
         {

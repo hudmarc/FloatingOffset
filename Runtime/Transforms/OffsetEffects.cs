@@ -22,7 +22,7 @@ namespace FloatingOffset.Runtime
             CacheWorldSpaceParticles();
             CacheWorldSpaceLines();
             CacheTrails();
-            OffsetManager.OnOffsetProcessorStateChange += OnOffsetManagerInitialized;
+            OffsetManager.Manager.OnOffsetProcessorStateChange += OnOffsetManagerInitialized;
         }
 
         void Start()
@@ -31,11 +31,16 @@ namespace FloatingOffset.Runtime
                 OnOffsetManagerInitialized(true);
         }
 
+        void OnDestroy()
+        {
+            OffsetManager.Manager.OnOffsetProcessorStateChange -= OnOffsetManagerInitialized;
+        }
+
         void OnOffsetManagerInitialized(bool hasProcessor)
         {
             if (manager.IsLogging())
                 Debug.Log($"Registered EffectOffsetter on {gameObject.name}");
-            OffsetManager.OnOffsetProcessorStateChange -= OnOffsetManagerInitialized;
+            OffsetManager.Manager.OnOffsetProcessorStateChange -= OnOffsetManagerInitialized;
 
             manager.RegisterKeyed(this);
         }

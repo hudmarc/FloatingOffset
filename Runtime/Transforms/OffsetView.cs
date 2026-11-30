@@ -26,7 +26,7 @@ namespace FloatingOffset.Runtime
 
         void Awake()
         {
-            OffsetManager.OnOffsetProcessorStateChange += OnOffsetProcessorStateChange;
+            OffsetManager.Manager.OnOffsetProcessorStateChange += OnOffsetProcessorStateChange;
         }
 
         void Start()
@@ -37,13 +37,13 @@ namespace FloatingOffset.Runtime
 
         void OnOffsetProcessorStateChange(bool isProcessorActive)
         {
-            OffsetManager.OnOffsetProcessorStateChange -= OnOffsetProcessorStateChange;
+            OffsetManager.Manager.OnOffsetProcessorStateChange -= OnOffsetProcessorStateChange;
 
             if (manager.IsLogging())
                 Debug.Log("Started Offset View");
             if (!isProcessorActive)
             {
-                OffsetManager.OnInitialOffset += OnInitialOffset;
+                OffsetManager.Manager.OnInitialOffset += OnInitialOffset;
             }
             else
             {
@@ -52,7 +52,7 @@ namespace FloatingOffset.Runtime
         }
         void OnInitialOffset()
         {
-            OffsetManager.OnInitialOffset -= OnInitialOffset;
+            OffsetManager.Manager.OnInitialOffset -= OnInitialOffset;
             if (manager.IsLogging())
                 Debug.Log($"Called OnInitialOffset");
             Register();
@@ -76,6 +76,9 @@ namespace FloatingOffset.Runtime
                 if (manager.IsLogging())
                     Debug.Log($"Unregistered view {gameObject.name}");
             }
+
+            OffsetManager.Manager.OnOffsetProcessorStateChange -= OnOffsetProcessorStateChange;
+            OffsetManager.Manager.OnInitialOffset -= OnInitialOffset;
         }
         [Obsolete("Use TeleportTo on the OffsetUniverse")]
         public void SetRealPositionApproximate(Vector3d position) { transform.position = new Vector3((float)position.x, (float)position.y, (float)position.z); }

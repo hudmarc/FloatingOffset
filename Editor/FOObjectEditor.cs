@@ -92,7 +92,7 @@ namespace FloatingOffset.Editor
                     return;
                 }
 
-                sceneOffset = OffsetBehaviour.manager.GetLocalOffset(t.gameObject.scene);
+                sceneOffset = OffsetBehaviour.manager.GetActualOffset(t.gameObject.scene);
                 Vector3d position = sceneOffset + (t.position).ToVector3d();
 
                 if (lastTargetId != t.GetInstanceID())
