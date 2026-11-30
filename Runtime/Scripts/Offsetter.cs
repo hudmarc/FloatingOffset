@@ -44,7 +44,7 @@ namespace FloatingOffset.Runtime
 
             Vector3 remainder = (real_difference - difference.ToVector3d()).ToVector3();
 
-            if (remainder.sqrMagnitude > 0.0f)
+            if (remainder.sqrMagnitude > 0.01f)
                 MoveRootTransforms(remainder, objects, old_offset, new_offset, scene, registry);
 
 

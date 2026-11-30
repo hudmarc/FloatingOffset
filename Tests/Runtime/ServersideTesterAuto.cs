@@ -54,7 +54,7 @@ namespace FloatingOffset.Runtime
                 yield return new WaitForFixedUpdate();
             }
 
-            var manager = Component.FindFirstObjectByType<OffsetManager>();
+            manager = Component.FindFirstObjectByType<OffsetManager>();
             Debug.Log("------- Setup complete -------");
         }
 

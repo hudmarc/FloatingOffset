@@ -163,6 +163,9 @@ namespace FloatingOffset.Runtime.Example
         {
             networkManager.ServerManager.OnServerConnectionState -= OnServerStateChange;
             networkManager.ClientManager.OnClientConnectionState -= OnClientStateChange;
+            networkManager.TimeManager.OnPreTick -= networkServerOffsetManager.Process;
+            networkManager.TimeManager.OnPrePhysicsSimulation -= networkServerOffsetManager.PhysicsTick;
+            InstanceFinder.SceneManager.OnLoadEnd -= networkServerOffsetManager.OnLoadEnd;
         }
 
         /// <summary>
@@ -222,9 +225,8 @@ namespace FloatingOffset.Runtime.Example
 
         public override void TeleportTo(OffsetView view, Vector3d position)
         {
-            if (!server.HasScene(view.gameObject.scene))
+            if (!server.TryTeleportTo(view, position))
                 Debug.LogWarning("The view being teleported is not in a known OffsetScene. It will be teleported as though from (0,0,0).");
-            server.TeleportTo(view, position);
         }
 
         public override Vector3d GetActualOffset(Scene scene) => server == null ? localOffsetState.current_offset : serverOffsetSceneState.GetOffset(scene);
@@ -232,7 +234,7 @@ namespace FloatingOffset.Runtime.Example
         public override void UnregisterKeyed(ISceneKeyedObject<Scene> offsettable) => offsettableRegistry.UnregisterKeyedObject(offsettable);
         public override void RegisterView(OffsetView view)
         {
-            bool isLocalPlayer = view.TryGetComponent(out NetworkObject nob) && nob.ClientManager.Connection != null ? nob.OwnerId == nob.ClientManager.Connection.ClientId : false;
+            bool isLocalPlayer = view.TryGetComponent(out NetworkObject nob) && nob.ClientManager.Connection != null && nob.OwnerId == nob.ClientManager.Connection.ClientId;
 
             if (Manager.IsLogging())
                 Debug.Log($"{view.gameObject.name} is owner: {isLocalPlayer} spawned: {nob.IsSpawned} owner: {nob.IsOwner} ownerID: {nob.OwnerId}");

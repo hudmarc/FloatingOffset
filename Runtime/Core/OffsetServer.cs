@@ -453,8 +453,11 @@ namespace FloatingOffset.Runtime
         {
             return scenes.HasScene(scene);
         }
-        public void TeleportTo(IOffsetObject<TSceneKey> offsetObject, Vector3d real_position)
+        public bool TryTeleportTo(IOffsetObject<TSceneKey> offsetObject, Vector3d real_position)
         {
+            if (!HasScene(offsetObject.GetSceneKey()))
+                return false;
+                
             TSceneKey origin = offsetObject.GetSceneKey();
 
             Vector3d origin_offset = scenes.HasScene(origin) ? scenes.GetOffset(origin) : Vector3d.zero; //teleports from zero-offset if teleporting from an unknown scene
@@ -483,6 +486,7 @@ namespace FloatingOffset.Runtime
                 offsetObject.SetEnginePosition(real_position - origin_offset); // Updates the position to match the original offset of the scene
                 handler.UpdateOffset(scenes.GetScene(destination_scene)); // Offsets the scene
             }
+            return true;
         }
         /// <summary>
         /// Gets a scene near to the given position, based off the position of the scene's representative. If nothing was found, returns <code>TSceneKey.default</code>.

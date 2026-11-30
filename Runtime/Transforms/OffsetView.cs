@@ -83,7 +83,7 @@ namespace FloatingOffset.Runtime
         [Obsolete("Use TeleportTo on the OffsetUniverse")]
         public void SetRealPositionApproximate(Vector3d position) { transform.position = new Vector3((float)position.x, (float)position.y, (float)position.z); }
         /// <summary>
-        /// Alias for <code>universe.TeleportTo(view, position);</code>
+        /// Alias for <code>OffsetUtils.TeleportTo(view, position);</code>
         /// </summary>
         /// <param name="position"></param>
         public void TeleportTo(Vector3d position) => OffsetUtils.TeleportTo(this, position);

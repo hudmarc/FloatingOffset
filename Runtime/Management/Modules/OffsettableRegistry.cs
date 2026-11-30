@@ -112,8 +112,9 @@ namespace FloatingOffset.Runtime
             {
                 listener.first.OnPreOffset(old_offset, new_offset, destination);
 
-                foreach (var additional in listener.more)
-                    additional.OnPreOffset(old_offset, new_offset, destination);
+                if (listener.more != null)
+                    foreach (var additional in listener.more)
+                        additional.OnPreOffset(old_offset, new_offset, destination);
             }
         }
 
@@ -123,8 +124,9 @@ namespace FloatingOffset.Runtime
             {
                 listener.first.OnOffset(old_offset, new_offset, destination);
 
-                foreach (var additional in listener.more)
-                    additional.OnOffset(old_offset, new_offset, destination);
+                if (listener.more != null)
+                    foreach (var additional in listener.more)
+                        additional.OnOffset(old_offset, new_offset, destination);
             }
         }
 
@@ -134,12 +136,13 @@ namespace FloatingOffset.Runtime
             {
                 listener.first.OnPostOffset(old_offset, new_offset, destination);
 
-                foreach (var additional in listener.more)
-                    additional.OnPostOffset(old_offset, new_offset, destination);
+                if (listener.more != null)
+                    foreach (var additional in listener.more)
+                        additional.OnPostOffset(old_offset, new_offset, destination);
             }
         }
 
         public bool ShouldIgnore(object obj) => ignore_list.Contains(obj);
-        public bool HasRegistered(object obj)=>offsettables.ContainsKey(obj);
+        public bool HasRegistered(object obj) => offsettables.ContainsKey(obj);
     }
 }
