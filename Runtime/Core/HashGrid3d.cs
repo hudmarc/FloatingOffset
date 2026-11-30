@@ -16,7 +16,7 @@ namespace FloatingOffset.Runtime
             public float largest_relative_radius;
             public Vector3d representative_position;
         }
-        private double resolution_inverse;
+        private double resolution;
         private int max_neighbourhood_radius_squared;
         private int max_neighbourhood_radius;
         private int search_radius;
@@ -32,7 +32,7 @@ namespace FloatingOffset.Runtime
         {
             this.search_radius = search_radius;
             this.search_radius_squared = search_radius * search_radius;
-            this.resolution_inverse = 1d / search_radius;
+            this.resolution = search_radius;
             this.max_neighbourhood_radius_squared = max_neighbourhood_radius * max_neighbourhood_radius;
             this.max_neighbourhood_radius = max_neighbourhood_radius;
         }
@@ -139,22 +139,12 @@ namespace FloatingOffset.Runtime
             return 1;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector3d Quantize(Vector3d vector)
-        {
-            return new Vector3d(SymmetricFloor(vector.x * resolution_inverse), SymmetricFloor(vector.y * resolution_inverse), SymmetricFloor(vector.z * resolution_inverse));
-        }
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Vector3d Quantize(Vector3d vector, double resolution)
-        {
-            double resolution_inverse = 1 / resolution;
-            return new Vector3d(SymmetricFloor(vector.x * resolution_inverse), SymmetricFloor(vector.y * resolution_inverse), SymmetricFloor(vector.z * resolution_inverse));
-        }
+        public Vector3d Quantize(Vector3d vector) => Quantize(vector, resolution);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double SymmetricFloor(double t)
-        {
-            double val = Math.Floor(Math.Abs(t));
-            return t < 0 ? -val : val;
-        }
+        public static Vector3d Quantize(Vector3d vector, double resolution) => new Vector3d(
+            Math.Floor(vector.x / resolution),
+            Math.Floor(vector.y / resolution),
+            Math.Floor(vector.z / resolution));
     }
 }

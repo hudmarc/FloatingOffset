@@ -244,6 +244,233 @@ namespace FloatingOffset.Editor.Tests
             Assert.AreEqual(10, grid.Count);
         }
 
+        private static HashGrid NewTightGrid() => new HashGrid(10, 5);
+
+        [Test]
+        public void AddToRepresentative_BeyondMaxNeighbourhoodRadius_ReturnsOwnValue_AndIsNotStored()
+        {
+            HashGrid grid = NewTightGrid();
+            Assert.AreEqual(1, grid.AddToRepresentative(new Vector3d(0, 0, 0), 1));
+
+            // Same cell, distance² = 243 > 25
+            Assert.AreEqual(2, grid.AddToRepresentative(new Vector3d(9, 9, 9), 2));
+
+            Assert.AreEqual(1, grid.Count, "Rejected point must not create a new entry.");
+            Assert.AreEqual(0f, grid.GetNeighbourhoodRadius(new Vector3d(0, 0, 0)), 1e-6f,
+                "Rejected point must not grow the radius.");
+            Assert.AreEqual(1, grid.FindRepresentative(new Vector3d(0, 0, 0)));
+            Assert.AreEqual(-1, grid.FindRepresentative(new Vector3d(9, 9, 9)));
+        }
+
+        [Test]
+        public void AddToRepresentative_ExactlyAtMaxNeighbourhoodRadius_StillJoins()
+        {
+            HashGrid grid = NewTightGrid();
+            grid.AddToRepresentative(new Vector3d(0, 0, 0), 1);
+
+            // distance² = 25 == max²; the check is strict '>' so this joins
+            Assert.AreEqual(1, grid.AddToRepresentative(new Vector3d(3, 4, 0), 2));
+            // distance² = 100 > 25 -> rejected
+            Assert.AreEqual(3, grid.AddToRepresentative(new Vector3d(6, 8, 0), 3));
+        }
+
+        // ───────────── Radius growth (lines 78-87) + GetNeighbourhoodRadius ─────────────
+
+        [Test]
+        public void GetNeighbourhoodRadius_EmptyCell_ReturnsOne()
+        {
+            HashGrid grid = NewGrid();
+            Assert.AreEqual(1f, grid.GetNeighbourhoodRadius(new Vector3d(5, 5, 5)), 1e-6f);
+        }
+
+        [Test]
+        public void GetNeighbourhoodRadius_SingleMember_IsZero()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 1);
+            Assert.AreEqual(0f, grid.GetNeighbourhoodRadius(new Vector3d(5, 5, 5)), 1e-6f);
+        }
+
+        [Test]
+        public void GetNeighbourhoodRadius_OnlyLooksAtExactCell()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 1);
+            // Adjacent cell is empty -> default of 1, even though FindRepresentative would reach across
+            Assert.AreEqual(1f, grid.GetNeighbourhoodRadius(new Vector3d(15, 5, 5)), 1e-6f);
+        }
+
+        [Test]
+        public void Radius_GrowsToFarthestMember_AndNeverShrinks()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(0, 0, 0), 1);
+
+            grid.AddToRepresentative(new Vector3d(3, 4, 0), 2);   // dist 5
+            Assert.AreEqual(5f, grid.GetNeighbourhoodRadius(new Vector3d(0, 0, 0)), 1e-4f);
+
+            grid.AddToRepresentative(new Vector3d(1, 0, 0), 3);   // dist 1, closer -> no change
+            Assert.AreEqual(5f, grid.GetNeighbourhoodRadius(new Vector3d(0, 0, 0)), 1e-4f);
+
+            grid.AddToRepresentative(new Vector3d(5, 5, 0), 4);   // dist ~7.07 -> grows
+            Assert.AreEqual(MathF.Sqrt(50f), grid.GetNeighbourhoodRadius(new Vector3d(0, 0, 0)), 1e-4f);
+
+            grid.AddToRepresentative(new Vector3d(3, 4, 0), 5);   // equal to earlier, smaller than current
+            Assert.AreEqual(MathF.Sqrt(50f), grid.GetNeighbourhoodRadius(new Vector3d(0, 0, 0)), 1e-4f);
+
+            Assert.AreEqual(1, grid.Count);
+        }
+
+        [Test]
+        public void AddToRepresentative_JoiningMembers_ReturnRepresentativeValue()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 10);
+            Assert.AreEqual(10, grid.AddToRepresentative(new Vector3d(6, 6, 6), 11));
+            Assert.AreEqual(10, grid.AddToRepresentative(new Vector3d(9, 1, 3), 12));
+        }
+
+        // ───────────── FindRepresentative search behaviour (lines 119-128) ─────────────
+
+        [Test]
+        public void FindRepresentative_ExactlyAtSearchRadius_Found_JustBeyond_NotFound()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 1);
+
+            Assert.AreEqual(1, grid.FindRepresentative(new Vector3d(15, 5, 5)), "distance == search radius");
+            Assert.AreEqual(-1, grid.FindRepresentative(new Vector3d(15.01, 5, 5)), "distance just over");
+        }
+
+        [Test]
+        public void FindRepresentative_SkipsOutOfRangeNeighbourAndKeepsSearching()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 1);    // cell (0,0,0)
+            grid.AddToRepresentative(new Vector3d(25, 5, 5), 2);   // cell (2,0,0)
+
+            // Query is in cell (1,0,0). The (+1,0,0) neighbour (id 2, dist 11) is found but too far
+            // and is visited BEFORE (-1,0,0) (id 1, dist 9), so the loop must continue past it.
+            Assert.AreEqual(1, grid.FindRepresentative(new Vector3d(14, 5, 5)));
+        }
+
+        [Test]
+        public void FindRepresentative_GrownRadius_WidensSearchReach()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 1);
+
+            // dist 14 -> distSq 196 > 100 with a zero-radius neighbourhood
+            Assert.AreEqual(-1, grid.FindRepresentative(new Vector3d(19, 5, 5)));
+
+            // Grow radius to 4.5: threshold becomes 100 + 20.25 + 2*10*4.5 = 210.25
+            grid.AddToRepresentative(new Vector3d(9.5, 5, 5), 2);
+            Assert.AreEqual(4.5f, grid.GetNeighbourhoodRadius(new Vector3d(5, 5, 5)), 1e-4f);
+
+            Assert.AreEqual(1, grid.FindRepresentative(new Vector3d(19, 5, 5)));
+        }
+
+        // ───────────── Clear (line 109) ─────────────
+
+        [Test]
+        public void Clear_RemovesAllRepresentatives_AndGridIsReusable()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(5, 5, 5), 1);
+            grid.AddToRepresentative(new Vector3d(55, 5, 5), 2);
+            Assert.AreEqual(2, grid.Count);
+
+            grid.Clear();
+
+            Assert.AreEqual(0, grid.Count);
+            Assert.IsFalse(grid.HasRepresentative(new Vector3d(5, 5, 5)));
+            Assert.AreEqual(-1, grid.FindRepresentative(new Vector3d(5, 5, 5)));
+
+            // Reusable, and old ids are not remembered
+            Assert.AreEqual(9, grid.AddToRepresentative(new Vector3d(5, 5, 5), 9));
+            Assert.AreEqual(1, grid.Count);
+        }
+
+        [Test]
+        public void Clear_OnEmptyGrid_DoesNotThrow()
+        {
+            HashGrid grid = NewGrid();
+            Assert.DoesNotThrow(() => grid.Clear());
+            Assert.AreEqual(0, grid.Count);
+        }
+
+        // ───────────── Quantize / SymmetricFloor (lines 147-151, 154-158) ─────────────
+
+        [Test]
+        public void StaticQuantize_UsesGivenResolution()
+        {
+            Assert.AreEqual(new Vector3d(2, 0, 1), HashGrid.Quantize(new Vector3d(25, 5, 10), 10));
+            Assert.AreEqual(new Vector3d(5, 0, 2), HashGrid.Quantize(new Vector3d(25, 4, 10), 5));
+            Assert.AreEqual(new Vector3d(25, 5, 10), HashGrid.Quantize(new Vector3d(25, 5, 10), 1));
+        }
+
+        [Test]
+        public void StaticQuantize_MatchesInstanceQuantize()
+        {
+            HashGrid grid = NewGrid();
+            var p = new Vector3d(-37.2, 14.9, 1234.5);
+            Assert.AreEqual(grid.Quantize(p), HashGrid.Quantize(p, SEARCH_RADIUS));
+        }
+
+        [Test]
+        public void Quantize_CellsAreUniformWidth_AcrossOrigin()
+        {
+            Assert.AreEqual(new Vector3d(-2, -2, -2), HashGrid.Quantize(new Vector3d(-10.001, -10.001, -10.001), 10));
+            Assert.AreEqual(new Vector3d(-1, -1, -1), HashGrid.Quantize(new Vector3d(-10, -10, -10), 10));
+            Assert.AreEqual(new Vector3d(-1, -1, -1), HashGrid.Quantize(new Vector3d(-0.001, -0.001, -0.001), 10));
+            Assert.AreEqual(new Vector3d(0, 0, 0), HashGrid.Quantize(new Vector3d(0, 0, 0), 10));
+            Assert.AreEqual(new Vector3d(0, 0, 0), HashGrid.Quantize(new Vector3d(9.999, 9.999, 9.999), 10));
+            Assert.AreEqual(new Vector3d(1, 1, 1), HashGrid.Quantize(new Vector3d(10, 10, 10), 10));
+        }
+
+        [Test]
+        public void NegativeSideOfOrigin_IsSeparateCell_ButStillFoundAsNeighbour()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(0.1, 0.1, 0.1), 1);
+
+            Assert.IsFalse(grid.HasRepresentative(new Vector3d(-0.1, -0.1, -0.1)), "different cell now");
+            Assert.AreEqual(1, grid.FindRepresentative(new Vector3d(-0.1, -0.1, -0.1)), "but within search reach");
+
+            Assert.AreEqual(2, grid.AddToRepresentative(new Vector3d(-0.1, -0.1, -0.1), 2),
+                "adds its own representative");
+            Assert.AreEqual(2, grid.Count);
+        }
+
+        [TestCase(3)]
+        [TestCase(5)]
+        [TestCase(7)]
+        [TestCase(10)]
+        [TestCase(49)]
+        [TestCase(97)]
+        public void Quantize_JustInsideCellEdges_StayInCell(int radius)
+        {
+            var grid = new HashGrid(radius, radius * 10);
+            for (int k = -5; k <= 5; k++)
+            {
+                double lower = k * radius;
+                double upper = (k + 1) * radius;
+
+                Assert.AreEqual((double)k, grid.Quantize(new Vector3d(lower + 1e-9, 0, 0)).x,
+                    $"just above lower edge, k={k}, radius={radius}");
+                Assert.AreEqual((double)k, grid.Quantize(new Vector3d(upper - 1e-9, 0, 0)).x,
+                    $"just below upper edge, k={k}, radius={radius}");
+            }
+        }
+
+        [Test]
+        public void NegativeZeroInput_HashesSameAsPositiveZero()
+        {
+            HashGrid grid = NewGrid();
+            grid.AddToRepresentative(new Vector3d(0, 0, 0), 1);
+            Assert.IsTrue(grid.HasRepresentative(new Vector3d(-0.0, -0.0, -0.0)));
+        }
+
         [Test]
         public void Bench_InsertAndQuery()
         {
@@ -282,6 +509,27 @@ namespace FloatingOffset.Editor.Tests
 
             // Every inserted point's own square has a representative.
             Assert.AreEqual(N, found);
+        }
+
+        [Test]
+        public void UnionFind()
+        {
+            FastUnionFind fuf = new FastUnionFind(4);
+            fuf.Union(0, 1);
+            fuf.Union(1, 2);
+            fuf.Union(2, 3);
+
+            Assert.AreEqual(0, fuf.Find(3));
+            Assert.AreEqual(0, fuf.Find(2));
+            Assert.AreEqual(0, fuf.Find(1));
+            Assert.AreEqual(0, fuf.Find(0));
+
+            fuf.Reset();
+
+            Assert.AreEqual(3, fuf.Find(3));
+            Assert.AreEqual(2, fuf.Find(2));
+            Assert.AreEqual(1, fuf.Find(1));
+            Assert.AreEqual(0, fuf.Find(0));
         }
     }
 }
